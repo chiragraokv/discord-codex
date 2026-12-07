@@ -25,6 +25,8 @@ DISCORD_OWNER_ID=your_discord_user_id
 DISCORD_GUILD_ID=your_server_id
 DB_PATH=./data/bot.sqlite3
 CODEX_BIN=codex
+# Command available on SSH targets (usually just `codex`)
+SSH_CODEX_BIN=codex
 ```
 
 `DISCORD_OWNER_ID` is the only Discord user allowed to submit tasks or use commands. Do not commit `.env` or share the bot token. If the token has been exposed, revoke it in the Discord Developer Portal and create a new one.
@@ -100,6 +102,12 @@ Verify that the non-interactive connection works:
 ssh dev-box 'cd /srv/my-api && codex --version'
 ```
 
+The SSH project runner changes to `workdir` itself and starts `codex app-server`.
+Do not rely on an interactive `RemoteCommand` or `RequestTTY yes` for the bot
+connection. If the remote Codex executable is not on `PATH`, set
+`SSH_CODEX_BIN` to its remote absolute path; `CODEX_BIN` is used only for local
+projects.
+
 Register it in Discord:
 
 ```text
@@ -118,8 +126,19 @@ The bot runs `codex app-server` through SSH, so Codex edits files on the remote 
 | `/status` | Show the current project, thread, queue, and running state |
 | `/stop` | Request interruption of the active Codex turn |
 | `/new` | Start a fresh Codex thread for the current project |
+| `/models` | List models available to the current project and their effort levels |
+| `/config show` | Show the current model, effort, and goal settings |
+| `/config set` | Set the model and/or reasoning effort for the current project |
+| `/goal set` | Set a persistent goal included with future tasks |
+| `/goal show` / `/goal clear` | View or clear the persistent goal |
 
 When Codex requests approval, the bot shows owner-only **Approve**, **Approve for session**, and **Deny** buttons. Approval requests time out to denial.
+
+### Model, effort, and persistent goals
+
+In a registered project channel, use `/models` to see the models available to the Codex account and the reasoning effort levels supported by each model. Configure the current project with `/config set`; for example, select a model and effort together, then use `/new` to start a fresh thread with the new settings. `/config show` displays the saved project settings.
+
+Use `/goal set` to define a persistent project goal. The goal is included with every future task for that project, so Codex can keep the broader objective in mind across Discord messages. Use `/goal clear` to remove it.
 
 ## Safety notes
 

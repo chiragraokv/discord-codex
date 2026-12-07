@@ -24,6 +24,7 @@ class Config:
     projects_category_id: int = 0
     log_channel_id: int = 0
     codex_bin: str = "codex"
+    ssh_codex_bin: str = "codex"
     default_sandbox: str = "workspace-write"
     default_approval: str = "on-request"
     turn_timeout_minutes: int = 30
@@ -38,8 +39,9 @@ class Config:
         return cls(token, _int("DISCORD_OWNER_ID"), _int("DISCORD_GUILD_ID"),
                    Path(os.getenv("DB_PATH", "./data/bot.sqlite3")).expanduser(), roots,
                    _int("DISCORD_PROJECTS_CATEGORY_ID"), _int("DISCORD_LOG_CHANNEL_ID"),
-                   os.getenv("CODEX_BIN", "codex"), os.getenv("DEFAULT_SANDBOX", "workspace-write"),
-                   os.getenv("DEFAULT_APPROVAL", "on-request"), _int("TURN_TIMEOUT_MINUTES", 30),
+                   os.getenv("CODEX_BIN", "codex"), os.getenv("SSH_CODEX_BIN", "codex"),
+                   os.getenv("DEFAULT_SANDBOX", "workspace-write"), os.getenv("DEFAULT_APPROVAL", "on-request"),
+                   _int("TURN_TIMEOUT_MINUTES", 30),
                    _int("IDLE_SHUTDOWN_MINUTES", 30))
 
     def validate_workdir(self, workdir: str) -> Path:

@@ -29,7 +29,9 @@ class SSHRunner(Runner):
     async def spawn(self):
         destination = f"{self.user}@{self.host}" if self.user else self.host
         remote = f"cd {shlex.quote(self.workdir)} && {shlex.quote(self.codex_bin)} app-server"
-        args = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ServerAliveInterval=30"]
+        # Override an interactive SSH alias's RemoteCommand. The app-server
+        # protocol must receive the command below over stdin/stdout directly.
+        args = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "RemoteCommand=none", "-o", "ServerAliveInterval=30"]
         if self.port: args += ["-p", str(self.port)]
         if self.key: args += ["-i", str(self.key)]
         args += [destination, f"bash -lc {shlex.quote(remote)}"]

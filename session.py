@@ -29,7 +29,7 @@ class ProjectSession:
         return task
     def _runner(self):
         p = self.project
-        if p.kind == "ssh": return SSHRunner(p.ssh_host, p.workdir, self.config.codex_bin, p.ssh_user, p.ssh_port, p.ssh_key)
+        if p.kind == "ssh": return SSHRunner(p.ssh_host, p.workdir, self.config.ssh_codex_bin, p.ssh_user, p.ssh_port, p.ssh_key)
         return LocalRunner(p.workdir, self.config.codex_bin)
     async def _ensure_client(self):
         if self.client and self.client.proc and self.client.proc.returncode is None: return
@@ -40,6 +40,7 @@ class ProjectSession:
         else:
             params = {"cwd": self.project.workdir}
             if self.project.model: params["model"] = self.project.model
+            if self.project.goal: params["baseInstructions"] = self.project.goal
             result = await self.client.request("thread/start", params); self.thread_id = result["thread"]["id"]
             await self.db.execute("INSERT INTO threads(project_id,codex_thread_id) VALUES(?,?)", (self.project.id, self.thread_id))
     async def _worker(self):
@@ -48,7 +49,14 @@ class ProjectSession:
             try:
                 task.status_message = await self.channel.send(f"Working on your Codex task for `{self.project.name}`...")
                 await self._ensure_client()
-                await self.client.request("turn/start", {"threadId": self.thread_id, "input": [{"type": "text", "text": task.prompt}]})
+                prompt = task.prompt
+                if self.project.goal:
+                    prompt = ("Persistent project goal:\n" + self.project.goal +
+                              "\n\nApply this goal while working on the following task.\n" + task.prompt)
+                turn = {"threadId": self.thread_id, "input": [{"type": "text", "text": prompt}]}
+                if self.project.model: turn["model"] = self.project.model
+                if self.project.reasoning_effort: turn["effort"] = self.project.reasoning_effort
+                await self.client.request("turn/start", turn)
                 await asyncio.wait_for(self._done.wait(), self.config.turn_timeout_minutes * 60)
                 from render import send_long
                 if task.status_message:

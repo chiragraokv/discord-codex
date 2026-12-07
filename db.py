@@ -10,7 +10,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL,
  channel_id INTEGER UNIQUE, kind TEXT NOT NULL, workdir TEXT NOT NULL, ssh_host TEXT,
  ssh_user TEXT, ssh_port INTEGER, ssh_key TEXT, model TEXT, sandbox TEXT DEFAULT 'workspace-write',
- approval_policy TEXT DEFAULT 'on-request', idle_minutes INTEGER DEFAULT 30, paused INTEGER DEFAULT 0,
+ approval_policy TEXT DEFAULT 'on-request', reasoning_effort TEXT DEFAULT 'medium', goal TEXT,
+ idle_minutes INTEGER DEFAULT 30, paused INTEGER DEFAULT 0,
  created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS threads (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL,
  codex_thread_id TEXT NOT NULL, discord_thread_id INTEGER, title TEXT, is_active INTEGER DEFAULT 1,
@@ -33,6 +34,12 @@ class Database:
         self.conn = sqlite3.connect(self.path)
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        # Migrate databases created before per-project model/goal settings existed.
+        columns = {row[1] for row in self.conn.execute("PRAGMA table_info(projects)")}
+        if "reasoning_effort" not in columns:
+            self.conn.execute("ALTER TABLE projects ADD COLUMN reasoning_effort TEXT DEFAULT 'medium'")
+        if "goal" not in columns:
+            self.conn.execute("ALTER TABLE projects ADD COLUMN goal TEXT")
         self.conn.commit()
         return self
 
