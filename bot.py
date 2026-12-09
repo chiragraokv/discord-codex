@@ -1,5 +1,6 @@
 """Discord entry point for the multi-project Codex controller."""
 from __future__ import annotations
+import io
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -32,7 +33,9 @@ class CodexBot(commands.Bot):
         if not project: return
         try:
             session = await self.session_for(project, message.channel); was_busy = session.busy
-            await session.submit(message.content, message.author.id); await message.add_reaction("⏳")
+            attachment_context = await session.ingest_attachments(message.attachments, message.id)
+            prompt = attachment_context + (message.content or "Please inspect the attached file(s) and proceed.")
+            await session.submit(prompt, message.author.id); await message.add_reaction("⏳")
             if was_busy: await message.channel.send("Queued behind the active Codex turn.")
         except Exception as exc: await message.channel.send(f"Could not queue task: `{str(exc)[:1500]}`")
 
@@ -183,6 +186,20 @@ def install_commands(bot):
         if not project: return await interaction.response.send_message("No project is bound to this channel.", ephemeral=True)
         session = bot.sessions.get(project.id); state = 'running' if session and session.busy else 'idle'
         await interaction.response.send_message(f"`{project.name}` target={project.kind} thread={session.thread_id if session else 'not started'} state={state} queue={session.queue.qsize() if session else 0}")
+
+    @bot.tree.command(name="download", description="Upload a project file into Discord")
+    @app_commands.describe(path="Relative path inside the project's workdir")
+    async def download(interaction, path: str):
+        if not owner_only(interaction): return await interaction.response.send_message("Unauthorized.", ephemeral=True)
+        project = await bot.registry.by_channel(interaction.channel_id)
+        if not project: return await interaction.response.send_message("No project is bound to this channel.", ephemeral=True)
+        await interaction.response.defer()
+        try:
+            session = await bot.session_for(project, interaction.channel)
+            data, filename = await session.read_project_file(path)
+            await interaction.followup.send(file=discord.File(io.BytesIO(data), filename=filename))
+        except Exception as exc:
+            await interaction.followup.send(f"Could not download `{path}`: `{str(exc)[:1400]}`", ephemeral=True)
     @bot.tree.command(name="stop", description="Interrupt the active Codex turn")
     async def stop(interaction):
         if not owner_only(interaction): return await interaction.response.send_message("Unauthorized.", ephemeral=True)

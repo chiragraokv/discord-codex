@@ -81,6 +81,15 @@ Add rate limiting to the login endpoint and update the tests.
 
 The bot queues the task, starts Codex, shows a progress message, and posts the final response. A later message in the same channel continues the saved Codex thread.
 
+Messages may include Discord attachments. The bot copies them into the project's
+`.discord-attachments/<message-id>/` directory (including for SSH projects) and
+adds their paths to the Codex prompt. To retrieve a generated file or image from
+the project, the agent can include `DISCORD_UPLOAD: relative/path/to/file` in its
+final response and the bot will automatically upload that file or image. The
+manual `/download path/to/file` command is also available. Attachment and
+download sizes default to 25 MB and can be changed with `MAX_ATTACHMENT_MB` and
+`MAX_DOWNLOAD_MB`.
+
 Prefix a message with `//` to make it a personal note that the bot ignores.
 
 ## Register an SSH project

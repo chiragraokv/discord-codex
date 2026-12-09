@@ -29,6 +29,8 @@ class Config:
     default_approval: str = "on-request"
     turn_timeout_minutes: int = 30
     idle_shutdown_minutes: int = 30
+    max_attachment_mb: int = 25
+    max_download_mb: int = 25
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -42,7 +44,8 @@ class Config:
                    os.getenv("CODEX_BIN", "codex"), os.getenv("SSH_CODEX_BIN", "codex"),
                    os.getenv("DEFAULT_SANDBOX", "workspace-write"), os.getenv("DEFAULT_APPROVAL", "on-request"),
                    _int("TURN_TIMEOUT_MINUTES", 30),
-                   _int("IDLE_SHUTDOWN_MINUTES", 30))
+                   _int("IDLE_SHUTDOWN_MINUTES", 30),
+                   _int("MAX_ATTACHMENT_MB", 25), _int("MAX_DOWNLOAD_MB", 25))
 
     def validate_workdir(self, workdir: str) -> Path:
         path = Path(workdir).expanduser().resolve()
